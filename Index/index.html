@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Inventário - Produtos</title>
+  <style>
+    :root{font-family:Segoe UI,Roboto,Arial,sans-serif;color:#222}
+    body{margin:0;padding:20px;background:#f5f7fa}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    h1{font-size:20px;margin:0}
+    .container{max-width:1100px;margin:0 auto}
+    .card{background:#fff;padding:16px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);}
+    form .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    input,select,button{padding:8px;border:1px solid #d7dbe0;border-radius:4px}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    th{background:#fbfcfd}
+    .actions button{margin-right:6px}
+    .muted{color:#6b7280;font-size:13px}
+    @media (max-width:700px){form .row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Inventário - Produtos</h1>
+      <div class="muted">Base: arquivo `sistema.sql`</div>
+    </header>
+
+    <section class="card">
+      <strong>Pesquisar / Exportar</strong>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+        <input id="search" placeholder="Procurar por nome, código ou categoria..." style="flex:1">
+        <button id="exportBtn">Exportar CSV</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+    </section>
+
+    <section style="height:12px"></section>
+
+    <section class="card" aria-labelledby="form-title">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong id="form-title">Adicionar / Editar Produto</strong>
+        <div class="muted">Campos principais extraídos de `produtos`</div>
+      </div>
+
+      <form id="productForm" style="margin-top:12px">
+        <input type="hidden" id="prod_id">
+        <div class="row">
+          <input id="prod_codigo" placeholder="Código (ex: 0001)" required>
+          <input id="prod_nome" placeholder="Nome do produto" style="flex:1" required>
+          <input id="prod_stock" placeholder="Stock" type="number" min="0" style="width:120px" required>
+          <input id="prod_venda" placeholder="Preço (AKZ)" type="number" min="0" step="0.01" style="width:140px" required>
+        </div>
+        <div class="row">
+          <select id="cat_codigo">
+            <option value="">— Selecionar Categoria —</option>
+          </select>
+          <input id="prod_garantia" placeholder="Garantia (ex: 2 Meses)">
+          <button type="submit">Salvar</button>
+          <button type="button" id="cancelEdit">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <section style="height:12px"></section>
+
+    <section class="card">
+      <strong>Lista de Produtos</strong>
+      <table id="productsTable" aria-live="polite">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Código</th>
+            <th>Nome</th>
+            <th>Stock</th>
+            <th>Preço (AKZ)</th>
+            <th>Categoria</th>
+            <th>Garantia</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    // Dados extraídos do arquivo SQL (amostra)
+    const categorias = [
+      {cat_id:1,cat_nome:'Computadores'},
+      {cat_id:7,cat_nome:'Impressoras'},
+      {cat_id:8,cat_nome:'Telefones'},
+      {cat_id:10,cat_nome:'Pendrives'},
+      {cat_id:11,cat_nome:'Teclados'},
+      {cat_id:12,cat_nome:'Outros'}
+    ];
+
+    const produtos = [
+      {prod_id:5,prod_codigo:'0001',prod_nome:'Pendrive KingSton 8GB',prod_stock:99,prod_venda:9000.00,cat_codigo:10,prod_garantia:''},
+      {prod_id:6,prod_codigo:'0002',prod_nome:'Computador HP Pavillon Elite Book',prod_stock:36,prod_venda:180000.00,cat_codigo:1,prod_garantia:''},
+      {prod_id:7,prod_codigo:'0003',prod_nome:'Iphone 8 Plus 260GB',prod_stock:7,prod_venda:185000.00,cat_codigo:8,prod_garantia:''},
+      {prod_id:8,prod_codigo:'0004',prod_nome:'Teclado Genius',prod_stock:52,prod_venda:13000.00,cat_codigo:11,prod_garantia:'0'},
+      {prod_id:13,prod_codigo:'0008',prod_nome:'Auriculares Xphone',prod_stock:32,prod_venda:4000.00,cat_codigo:1,prod_garantia:'2- Meses'},
+      {prod_id:14,prod_codigo:'0009',prod_nome:'Disco Rigido Transcend 500 GB',prod_stock:64,prod_venda:25000.00,cat_codigo:1,prod_garantia:'3 - Semanas'}
+    ];
+
+    // Estado app (em memória)
+    let stateProducts = [...produtos];
+
+    const tbody = document.querySelector('#productsTable tbody');
+    const form = document.getElementById('productForm');
+    const inputs = {
+      prod_id: document.getElementById('prod_id'),
+      prod_codigo: document.getElementById('prod_codigo'),
+      prod_nome: document.getElementById('prod_nome'),
+      prod_stock: document.getElementById('prod_stock'),
+      prod_venda: document.getElementById('prod_venda'),
+      cat_codigo: document.getElementById('cat_codigo'),
+      prod_garantia: document.getElementById('prod_garantia')
+    };
+
+    function populateCategories(){
+      categorias.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.cat_id; opt.textContent = c.cat_nome; 
+        inputs.cat_codigo.appendChild(opt);
+      });
+    }
+
+    function renderTable(filterText = ''){
+      tbody.innerHTML = '';
+      const q = filterText.trim().toLowerCase();
+      stateProducts.filter(p => {
+        if(!q) return true;
+        return (p.prod_nome||'').toLowerCase().includes(q) || (p.prod_codigo||'').toLowerCase().includes(q) || (getCategoryName(p.cat_codigo)||'').toLowerCase().includes(q);
+      }).forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.prod_id}</td>
+          <td>${escapeHtml(p.prod_codigo)}</td>
+          <td>${escapeHtml(p.prod_nome)}</td>
+          <td>${p.prod_stock}</td>
+          <td>${p.prod_venda.toFixed(2)}</td>
+          <td>${escapeHtml(getCategoryName(p.cat_codigo))}</td>
+          <td>${escapeHtml(p.prod_garantia||'')}</td>
+          <td class="actions">
+            <button data-id="${p.prod_id}" class="edit">Editar</button>
+            <button data-id="${p.prod_id}" class="del">Remover</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function getCategoryName(id){
+      const c = categorias.find(x => x.cat_id == id);
+      return c ? c.cat_nome : '';
+    }
+
+    function escapeHtml(s){
+      if(!s) return '';
+      return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'})[ch]);
+    }
+
+    // Form submit — cria/edita localmente
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const id = inputs.prod_id.value;
+      if(id){
+        // editar
+        const idx = stateProducts.findIndex(x => x.prod_id == id);
+        if(idx >= 0){
+          stateProducts[idx] = {
+            prod_id: Number(id),
+            prod_codigo: inputs.prod_codigo.value,
+            prod_nome: inputs.prod_nome.value,
+            prod_stock: Number(inputs.prod_stock.value),
+            prod_venda: Number(inputs.prod_venda.value),
+            cat_codigo: Number(inputs.cat_codigo.value)||null,
+            prod_garantia: inputs.prod_garantia.value
+          };
+        }
+      } else {
+        // novo
+        const newId = (stateProducts.reduce((m,x)=> Math.max(m,x.prod_id),0) + 1);
+        stateProducts.push({
+          prod_id: newId,
+          prod_codigo: inputs.prod_codigo.value,
+          prod_nome: inputs.prod_nome.value,
+          prod_stock: Number(inputs.prod_stock.value),
+          prod_venda: Number(inputs.prod_venda.value),
+          cat_codigo: Number(inputs.cat_codigo.value)||null,
+          prod_garantia: inputs.prod_garantia.value
+        });
+      }
+      resetForm();
+      renderTable(document.getElementById('search').value);
+    });
+
+    // Delegation for edit/delete buttons
+    tbody.addEventListener('click', e => {
+      const id = e.target.dataset.id; if(!id) return;
+      if(e.target.classList.contains('edit')){
+        const p = stateProducts.find(x => x.prod_id == id);
+        if(!p) return;
+        inputs.prod_id.value = p.prod_id;
+        inputs.prod_codigo.value = p.prod_codigo;
+        inputs.prod_nome.value = p.prod_nome;
+        inputs.prod_stock.value = p.prod_stock;
+        inputs.prod_venda.value = p.prod_venda;
+        inputs.cat_codigo.value = p.cat_codigo || '';
+        inputs.prod_garantia.value = p.prod_garantia || '';
+        window.scrollTo({top:0,behavior:'smooth'});
+      }
+      if(e.target.classList.contains('del')){
+        if(confirm('Remover produto?')){
+          stateProducts = stateProducts.filter(x => x.prod_id != id);
+          renderTable(document.getElementById('search').value);
+        }
+      }
+    });
+
+    document.getElementById('cancelEdit').addEventListener('click', e => { e.preventDefault(); resetForm(); });
+
+    function resetForm(){
+      inputs.prod_id.value = '';
+      form.reset();
+    }
+
+    // Search
+    document.getElementById('search').addEventListener('input', e => renderTable(e.target.value));
+
+    // Export CSV (dados em memória)
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const cols = ['ID','Código','Nome','Stock','Preço','Categoria','Garantia'];
+      const rows = stateProducts.map(p => [p.prod_id,p.prod_codigo,p.prod_nome,p.prod_stock,p.prod_venda.toFixed(2),getCategoryName(p.cat_codigo),p.prod_garantia||'']);
+      const csv = [cols.join(','), ...rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(','))].join('\n');
+      const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'produtos.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => { stateProducts = [...produtos]; renderTable(); resetForm(); });
+
+    // Inicialização
+    populateCategories(); renderTable();
+  </script>
+</body>
+</html>
