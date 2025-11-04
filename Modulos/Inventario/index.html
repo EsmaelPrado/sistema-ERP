@@ -1,0 +1,111 @@
+Modulos/
+  └── Inventario/
+      ├── index.html (Dashboard principal)
+      ├── produtos/
+      │   └── index.html (Gestão de produtos)
+      ├── categorias/
+      │   └── index.html (Gestão de categorias)
+      └── movimentacoes/ (a ser implementado)
+          └── index.html
+          
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Sistema ERP - Inventário</title>
+    <link rel="stylesheet" href="../../assets/css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Sistema de Inventário</h1>
+            <nav class="module-nav">
+                <a href="produtos/" class="nav-item active">
+                    <i class="fas fa-box"></i>
+                    Produtos
+                </a>
+                <a href="categorias/" class="nav-item">
+                    <i class="fas fa-tags"></i>
+                    Categorias
+                </a>
+                <a href="movimentacoes/" class="nav-item">
+                    <i class="fas fa-exchange-alt"></i>
+                    Movimentações
+                </a>
+                <a href="relatorios/" class="nav-item">
+                    <i class="fas fa-chart-bar"></i>
+                    Relatórios
+                </a>
+            </nav>
+        </header>
+
+        <div class="dashboard">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Resumo do Inventário</h2>
+                </div>
+                <div class="card-grid">
+                    <div class="stat-card">
+                        <div class="stat-title">Total de Produtos</div>
+                        <div class="stat-value" id="totalProdutos">0</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-title">Estoque Baixo</div>
+                        <div class="stat-value" id="estoqueBaixo">0</div>
+                    </div>
+                    <div class="stat-card danger">
+                        <div class="stat-title">Sem Estoque</div>
+                        <div class="stat-value" id="semEstoque">0</div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-title">Valor Total</div>
+                        <div class="stat-value" id="valorTotal">0,00 AKZ</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Últimas Movimentações</h3>
+                        </div>
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Produto</th>
+                                    <th>Tipo</th>
+                                    <th>Quantidade</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ultimasMovimentacoes"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Produtos Críticos</h3>
+                        </div>
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Produto</th>
+                                    <th>Estoque Atual</th>
+                                    <th>Estoque Mínimo</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="produtosCriticos"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../../assets/js/dashboard.js"></script>
+</body>
+</html>

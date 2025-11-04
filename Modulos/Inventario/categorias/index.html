@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Inventário - Categorias</title>
+    <link rel="stylesheet" href="../../../assets/css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Gestão de Categorias</h1>
+            <div class="muted">Base: arquivo `sistema.sql`</div>
+        </header>
+
+        <section class="card">
+            <strong>Pesquisar / Exportar</strong>
+            <div class="filters">
+                <div class="filter-group">
+                    <input id="search" placeholder="Procurar por nome ou sigla..." style="flex:1">
+                </div>
+                <div class="filter-group">
+                    <select id="statusFilter">
+                        <option value="">Todos os Status</option>
+                        <option value="Activa">Ativas</option>
+                        <option value="Inactiva">Inativas</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <button id="exportBtn">Exportar CSV</button>
+                    <button id="resetBtn" class="secondary">Reset</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="form-title">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong id="form-title">Adicionar / Editar Categoria</strong>
+            </div>
+
+            <form id="categoryForm" style="margin-top:12px">
+                <input type="hidden" id="cat_id">
+                <div class="row">
+                    <input id="cat_nome" placeholder="Nome da Categoria" style="flex:1" required>
+                    <input id="cat_sigla" placeholder="Sigla" style="width:120px" required>
+                    <select id="cat_estado" required>
+                        <option value="">— Status —</option>
+                        <option value="Activa">Activa</option>
+                        <option value="Inactiva">Inactiva</option>
+                    </select>
+                    <button type="submit">Salvar</button>
+                    <button type="button" id="cancelEdit" class="secondary">Cancelar</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <strong>Lista de Categorias</strong>
+            <table id="categoriesTable" aria-live="polite">
+                <thead>
+                    <tr>
+                        <th data-field="cat_id">ID</th>
+                        <th data-field="cat_nome">Nome</th>
+                        <th data-field="cat_sigla">Sigla</th>
+                        <th data-field="cat_estado">Status</th>
+                        <th data-field="total_produtos">Total Produtos</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+    </div>
+
+    <script src="../../../assets/js/categories.js"></script>
+</body>
+</html>
